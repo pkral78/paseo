@@ -174,7 +174,7 @@
     "typescript": "~5.9.2",
     "vitest": "^4.1.6",
     "wrangler": "^4.105.0",
-    "ws": "^8.20.0"
+    "ws": "^8.23.0"
   },
   "enriched-markdown": {
     "enableMath": false,

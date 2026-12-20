@@ -13,7 +13,6 @@ const ACCEPTED = {
   "GHSA-r7fv-28h4-cvq7": "markdown-it: fix needs markdown-it 15 (major)",
   "GHSA-22p9-wv53-3rq4": "linkify-it: pulled in by markdown-it 10; same upgrade",
   "GHSA-v245-v573-v5vm": "linkify-it: pulled in by markdown-it 10; same upgrade",
-  "GHSA-mrhx-c7xc-m3w5": "zod: 4.6 changes inferred schema types and packages/client stops compiling",
 };
 const accepted = (advisory) => ACCEPTED[advisory.url.split("/").pop()];
 const BLOCKING = new Set(["high", "critical"]);

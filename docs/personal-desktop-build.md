@@ -31,9 +31,8 @@ To move to a new upstream release, rebase `personal/desktop` onto the tag and pu
 
 Every build reports the advisories it still carries, highest severity first: in the run's step summary and as `Paseo-<version>-arm64.advisories.md` in the artifact next to the DMG. When you produce or install a build, read that file and tell the user the highest remaining advisories. Do not call a build clean because the gate passed; the gate only blocks high and critical advisories that nobody accepted.
 
-Accepted advisories are listed by GHSA id in that script, each with its reason. Two constraints behind them:
+Accepted advisories are listed by GHSA id in that script, each with its reason. One constraint behind them:
 
-- `zod` stays on 4.4.x. 4.6 changes inferred schema types and `packages/client` stops compiling.
 - `ai` stays on 5.0.78. Later 5.x releases pull in `undici` 5, which has advisories of its own.
 
 Never run `npm audit fix --force`. Root `overrides` pin the Expo SDK, and several packages carry patches in `patches/` tied to exact versions.

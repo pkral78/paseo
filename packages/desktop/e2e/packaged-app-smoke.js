@@ -1328,7 +1328,10 @@ async function smokePackagedDesktopApp({
 }) {
   assertExecutable(executablePath, "Packaged app executable");
   assertLinuxDesktopIdentity(appPath);
-  assertDarwinSigningAndLibraryValidation(appPath);
+  // Fork only: the personal build is ad-hoc signed without the hardened runtime on purpose
+  // (docs/personal-desktop-build.md), so the checks for a Developer ID build do not apply.
+  if (process.env.PASEO_SMOKE_ADHOC_SIGNED !== "1")
+    assertDarwinSigningAndLibraryValidation(appPath);
   await smokeColdCliDaemonStart({ appPath });
 
   const userData = createTempDir("paseo-smoke-user-data-");

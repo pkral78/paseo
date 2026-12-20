@@ -165,6 +165,7 @@
     "cross-spawn": "7.1.2",
     "expo": "57.0.30",
     "expo-router": "57.0.28",
+    "ip-address": "10.7.7",
     "lightningcss": "1.30.1",
     "pkijs": "3.4.2",
     "react": "19.2.3",

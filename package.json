@@ -154,7 +154,7 @@
     "playwright": "1.58.2",
     "react-dom": "19.2.3",
     "typescript": "5.9.3",
-    "ws": "8.23.2"
+    "ws": "8.23.0"
   },
   "overrides": {
     "@codemirror/language": "6.12.4",

@@ -12,6 +12,8 @@ const semver = require("semver");
 const ACCEPTED = {
   "GHSA-r7fv-28h4-cvq7": "markdown-it: fix needs markdown-it 15 (major)",
   "GHSA-22p9-wv53-3rq4": "linkify-it: pulled in by markdown-it 10; same upgrade",
+  "GHSA-wp8c-jm64-5g84":
+    "parse5: fixed only in 8.1.1 (major); the server pins 7.3.0 and jsdom needs 7.x",
   "GHSA-v245-v573-v5vm": "linkify-it: pulled in by markdown-it 10; same upgrade",
 };
 const accepted = (advisory) => ACCEPTED[advisory.url.split("/").pop()];
@@ -40,7 +42,11 @@ function readAsarPackages(asarPath) {
     for (const [name, entry] of Object.entries(node.files ?? {})) {
       const full = `${dir}/${name}`;
       if (entry.files) walk(entry, full);
-      else if (name === "package.json" && !entry.unpacked && /node_modules\/(@[^/]+\/)?[^/]+\/package\.json$/.test(full)) {
+      else if (
+        name === "package.json" &&
+        !entry.unpacked &&
+        /node_modules\/(@[^/]+\/)?[^/]+\/package\.json$/.test(full)
+      ) {
         const body = Buffer.alloc(entry.size);
         fs.readSync(fd, body, 0, entry.size, base + Number(entry.offset));
         try {
@@ -76,11 +82,20 @@ record("electron", electronVersion);
 // npm audit exits non-zero whenever it finds anything, so only the JSON matters.
 const audit = spawnSync("npm", ["audit", "--json"], { encoding: "utf8", maxBuffer: 1 << 28 });
 const report = JSON.parse(audit.stdout);
-if (!report.vulnerabilities) throw new Error(`npm audit returned no report: ${audit.stdout.slice(0, 400)}`);
+if (!report.vulnerabilities)
+  throw new Error(`npm audit returned no report: ${audit.stdout.slice(0, 400)}`);
 
 // Metro bundles these into Resources/app-dist without package metadata, so the app cannot be
 // inspected for them. Their lockfile versions are reported instead and never block.
-const WEB_BUNDLE = ["mermaid", "katex", "dompurify", "expo-router", "query-string", "decode-uri-component", "@react-navigation/core"];
+const WEB_BUNDLE = [
+  "mermaid",
+  "katex",
+  "dompurify",
+  "expo-router",
+  "query-string",
+  "decode-uri-component",
+  "@react-navigation/core",
+];
 const lock = JSON.parse(fs.readFileSync("package-lock.json", "utf8")).packages;
 
 const findings = new Map();
@@ -92,7 +107,8 @@ for (const vulnerability of Object.values(report.vulnerabilities)) {
       if (!semver.satisfies(version, advisory.range, { includePrerelease: true })) continue;
       findings.set(`${advisory.name}@${version} ${advisory.url}`, { ...advisory, version });
     }
-    const locked = WEB_BUNDLE.includes(advisory.name) && lock[`node_modules/${advisory.name}`]?.version;
+    const locked =
+      WEB_BUNDLE.includes(advisory.name) && lock[`node_modules/${advisory.name}`]?.version;
     if (locked && semver.satisfies(locked, advisory.range, { includePrerelease: true })) {
       webFindings.set(`${advisory.name} ${advisory.url}`, { ...advisory, version: locked });
     }
@@ -101,7 +117,9 @@ for (const vulnerability of Object.values(report.vulnerabilities)) {
 
 const RANK = { critical: 4, high: 3, moderate: 2, low: 1 };
 const bySeverity = (a, b) =>
-  (RANK[b.severity] ?? 0) - (RANK[a.severity] ?? 0) || (b.cvss?.score ?? 0) - (a.cvss?.score ?? 0) || a.name.localeCompare(b.name);
+  (RANK[b.severity] ?? 0) - (RANK[a.severity] ?? 0) ||
+  (b.cvss?.score ?? 0) - (a.cvss?.score ?? 0) ||
+  a.name.localeCompare(b.name);
 const rows = [...findings.values()].sort(bySeverity);
 const webRows = [...webFindings.values()].sort(bySeverity);
 const blocking = rows.filter((row) => BLOCKING.has(row.severity) && !accepted(row));
@@ -139,11 +157,14 @@ const lines = [
 ];
 const summary = lines.join("\n");
 console.log(summary);
-if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${summary}\n`);
+if (process.env.GITHUB_STEP_SUMMARY)
+  fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${summary}\n`);
 // The report ships next to the DMG so whoever installs the build sees what it still carries.
 if (process.argv[3]) fs.writeFileSync(process.argv[3], `${summary}\n`);
 
 if (blocking.length > 0) {
-  console.error(`\n${blocking.length} high or critical advisories ship in the app. Bump the package or add the advisory to ACCEPTED with a reason.`);
+  console.error(
+    `\n${blocking.length} high or critical advisories ship in the app. Bump the package or add the advisory to ACCEPTED with a reason.`,
+  );
   process.exit(1);
 }
